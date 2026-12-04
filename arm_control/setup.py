@@ -27,6 +27,7 @@ setup(
         'trajectory_publisher = arm_control.trajectory_publisher:main',
         'control_gui = arm_control.control_gui:main',
         'serial_bridge = arm_control.serial_bridge:main',
+        'pick_and_place_server = arm_control.pick_and_place_server:main',
     ],
 },
 )

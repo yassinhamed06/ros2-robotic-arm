@@ -55,6 +55,64 @@
       </link>
     </model>
 
-  </world>
+  
+    <model name="pick_stand">
+      <static>true</static>
+      <pose>0.270 0 0.0795 0 0 0</pose>
+      <link name="body">
+        <inertial>
+          <mass>0.01</mass>
+          <inertia>
+            <ixx>0.00000096</ixx>
+            <iyy>0.00000096</iyy>
+            <izz>0.00000096</izz>
+          </inertia>
+        </inertial>
+        <collision name="collision">
+          <geometry>
+            <box><size>0.024 0.024 0.159</size></box>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <box><size>0.024 0.024 0.159</size></box>
+          </geometry>
+          <material>
+            <ambient>0.5 0.5 0.5 1</ambient>
+            <diffuse>0.5 0.5 0.5 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+    
+    <model name="pick_cube">
+      <static>false</static>
+      <pose>0.270 0 0.171 0 0 0</pose>
+      <link name="body">
+        <inertial>
+          <mass>0.01</mass>
+          <inertia>
+            <ixx>0.00000096</ixx>
+            <iyy>0.00000096</iyy>
+            <izz>0.00000096</izz>
+          </inertia>
+        </inertial>
+        <collision name="collision">
+          <geometry>
+            <box><size>0.024 0.024 0.024</size></box>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <box><size>0.024 0.024 0.024</size></box>
+          </geometry>
+          <material>
+            <ambient>0.1 0.8 0.2 1</ambient>
+            <diffuse>0.1 0.8 0.2 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+    </world>
 
 </sdf>

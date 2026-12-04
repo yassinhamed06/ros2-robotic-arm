@@ -108,6 +108,18 @@ def generate_launch_description():
         output='screen'
     )
 
+    gripper_controller = Node(
+        package='controller_manager',
+        executable='spawner',
+        arguments=[
+            'gripper_controller',
+            '-c', '/controller_manager',
+            '-p', controllers_file,
+            '--controller-manager-timeout', '60'
+        ],
+        output='screen'
+    )
+
     rviz = Node(
         package='rviz2',
         executable='rviz2',
@@ -129,6 +141,13 @@ def generate_launch_description():
             OnProcessExit(
                 target_action=joint_state_broadcaster,
                 on_exit=[arm_controller]
+            )
+        ),
+
+        RegisterEventHandler(
+            OnProcessExit(
+                target_action=arm_controller,
+                on_exit=[gripper_controller]
             )
         ),
 
