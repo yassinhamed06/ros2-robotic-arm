@@ -198,3 +198,176 @@ Servo angle = (Radians * 180 / pi) + 90
 
 Servo angles are limited to 45-135 degrees.
 Movement duration is limited to 1000-10000 ms.
+
+
+---
+
+# Lab 3 - Autonomous Pick-and-Place
+
+## Features
+
+- Updated 4-DOF robotic arm dimensions.
+- Two-finger gripper.
+- Forward and inverse kinematics.
+- Custom ROS 2 PickAndPlace action.
+- Autonomous pick-and-place state machine.
+- Real-time distance and status feedback.
+- Unreachable target handling.
+- Action cancellation.
+- Arduino and two physical servo motors.
+- DH parameters and mathematical derivation.
+- MoveIt 2 motion planning and execution.
+
+## Requirements
+
+- Ubuntu 22.04
+- ROS 2 Humble
+- Gazebo Fortress
+- RViz2
+- Arduino Uno
+- Two 180-degree servo motors
+- External 5V power supply
+- MoveIt 2 (Bonus)
+
+## Packages
+
+| Package | Purpose |
+|---|---|
+| arm_description | Robot URDF model |
+| arm_simulation | Gazebo and controllers |
+| arm_control | FK, IK, action server and serial bridge |
+| arm_interfaces | Custom action definition |
+| arm_moveit_config | MoveIt 2 configuration |
+
+## Build
+
+```bash
+cd ~/ros2_ws
+source /opt/ros/humble/setup.bash
+colcon build
+source install/setup.bash
+```
+
+## Running Autonomous Pick-and-Place
+
+Terminal 1:
+
+```bash
+source ~/ros2_ws/install/setup.bash
+ros2 launch arm_simulation full_system.launch.py
+```
+
+For physical servo synchronization, use this
+launch command instead:
+
+```bash
+ros2 launch arm_simulation full_system.launch.py hardware:=true
+```
+
+Terminal 2:
+
+```bash
+source ~/ros2_ws/install/setup.bash
+ros2 run arm_control pick_and_place_server
+```
+
+Terminal 3:
+
+```bash
+source ~/ros2_ws/install/setup.bash
+ros2 action send_goal /pick_and_place arm_interfaces/action/PickAndPlace "{pick_pose: {position: {x: 0.270, y: 0.0, z: 0.171}}, drop_pose: {position: {x: 0.230, y: 0.140, z: 0.205}}}" --feedback
+```
+
+## Action Feedback
+
+| Status | Operation |
+|---|---|
+| 0 | Moving to object |
+| 1 | Gripping object |
+| 2 | Moving object |
+| 3 | Dropping object |
+
+Distance feedback is measured in millimeters
+using forward kinematics and Gazebo joint states.
+
+The action returns success=True when all
+four stages complete successfully.
+
+## Bonus 1 - Kinematics Derivation
+
+See [KINEMATICS.md](KINEMATICS.md) for:
+
+- Denavit-Hartenberg parameters.
+- Transformation matrices.
+- Forward kinematics derivation.
+- Inverse kinematics derivation.
+- Joint limits and singularities.
+
+## Bonus 2 - MoveIt 2
+
+Install MoveIt 2:
+
+```bash
+sudo apt install ros-humble-moveit
+```
+
+Build the workspace again after installation.
+
+Stop the previous simulation and action server
+before starting the MoveIt demonstration.
+
+Terminal 1:
+
+```bash
+source ~/ros2_ws/install/setup.bash
+ros2 launch arm_simulation simulation.launch.py
+```
+
+Terminal 2:
+
+```bash
+source ~/ros2_ws/install/setup.bash
+ros2 launch arm_moveit_config move_group.launch.py
+```
+
+Terminal 3:
+
+```bash
+source ~/ros2_ws/install/setup.bash
+ros2 launch arm_moveit_config moveit_rviz.launch.py
+```
+
+Select the arm planning group in RViz,
+choose a valid goal state, plan and execute.
+
+## Testing
+
+- [x] Forward kinematics
+- [x] Inverse kinematics
+- [x] Custom action interface
+- [x] Autonomous pick-and-place
+- [x] Distance and status feedback
+- [x] Successful action result
+- [x] Unreachable target handling
+- [x] Action cancellation
+- [x] Arduino servo synchronization
+- [x] MoveIt 2 motion planning
+- [x] MoveIt 2 execution in Gazebo
+
+## Limitations
+
+Physical servo positions are not measured directly.
+Feedback is obtained from Gazebo joint states.
+
+The gripper is implemented in simulation.
+
+MoveIt 2 was tested separately from the custom
+pick-and-place action server, using Gazebo only.
+
+The custom IK uses position targets without
+enforcing a complete tool orientation.
+
+## Project Branches
+
+- main: Lab 2
+- lab3: Lab 3 including both bonuses
