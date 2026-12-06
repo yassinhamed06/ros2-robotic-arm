@@ -1,25 +1,31 @@
-# Lab 3 - Robot Arm Kinematics
+# Robot Arm Kinematics - Lab 3
 
 ## 1. Robot Dimensions
 
-The robot is a 4-DOF articulated robotic arm.
+Our robot is a 4-DOF robotic arm. The first
+joint rotates around the Z-axis, while the
+other three joints rotate around the Y-axis
+in the arm's moving plane.
 
-| Component | Length (m) |
+These are the dimensions we used:
+
+| Part | Length (m) |
 |---|---:|
 | Base | 0.071 |
 | L1 | 0.100 |
 | L2 | 0.128 |
 | L3 | 0.070 |
 | End effector | 0.110 |
-| Grasp center from wrist | 0.0825 |
 
-Joint 1 rotates around the Z-axis.
-Joints 2, 3 and 4 rotate around parallel Y-axes
-in the arm's rotating plane.
+The total height up to the shoulder joint is:
 
-## 2. Denavit-Hartenberg Parameters
+H = 0.071 + 0.100 = 0.171 m
 
-Using the standard DH convention:
+## 2. DH Parameters
+
+We used the Denavit-Hartenberg method to
+represent the relationship between the
+robot's joints and links.
 
 | Joint | theta | d (m) | a (m) | alpha |
 |---|---|---:|---:|---:|
@@ -28,125 +34,166 @@ Using the standard DH convention:
 | 3 | q3 | 0 | 0.070 | 0 |
 | 4 | q4 | 0 | 0.110 | 0 |
 
-The first DH frame is placed at shoulder height:
-
-d1 = 0.071 + 0.100 = 0.171 m
-
-For the grasp center, replace a4 with 0.0825 m.
+The first joint rotates the whole arm.
+The remaining joints control its movement
+in the vertical plane.
 
 ## 3. Transformation Matrix
 
-The standard DH transformation is:
-
-A(i) = RotZ(theta) * TransZ(d)
-       * TransX(a) * RotX(alpha)
-
-Using c = cos(theta), s = sin(theta),
-ca = cos(alpha), sa = sin(alpha):
+For each joint, we use the standard DH
+transformation matrix:
 
     | c  -s*ca   s*sa   a*c |
 A = | s   c*ca  -c*sa   a*s |
     | 0   sa      ca      d |
     | 0   0       0       1 |
 
-The overall transformation is:
+Where:
+
+- c = cos(theta)
+- s = sin(theta)
+- ca = cos(alpha)
+- sa = sin(alpha)
+
+The final transformation is obtained by
+multiplying the four matrices:
 
 T = A1 * A2 * A3 * A4
 
-The position is obtained from the last column
-of T. The DH tool-frame orientation differs
-from the URDF tool-frame orientation by a fixed
-frame rotation.
+The last column gives the position of the
+end effector. The DH tool frame and the URDF
+tool frame have a fixed orientation offset.
 
-## 4. Forward Kinematics
+## 4. Forward Kinematics (FK)
+
+The main idea of forward kinematics is to
+calculate the position of the end effector
+when the joint angles are known.
+
+First, we calculate the horizontal distance
+between the base axis and the end effector.
 
 Let:
 
-H = 0.171
-a = 0.128
-b = 0.070
+a = 0.128 m
+b = 0.070 m
 t = tool length
-
-The radial distance is:
 
 r = a*cos(q2)
   + b*cos(q2 + q3)
   + t*cos(q2 + q3 + q4)
 
-The Cartesian coordinates are:
+Since the first joint rotates around the
+Z-axis, we can calculate X and Y using:
 
 x = r*cos(q1)
 
 y = r*sin(q1)
 
+The height is calculated using:
+
 z = H - a*sin(q2)
       - b*sin(q2 + q3)
       - t*sin(q2 + q3 + q4)
 
-These equations are implemented in kinematics.py.
+For example, when all joint angles are zero:
 
-At q1 = q2 = q3 = q4 = 0:
+x = 0.128 + 0.070 + 0.110 = 0.308 m
+y = 0
+z = 0.171 m
 
-End-effector tip:
-(x, y, z) = (0.308, 0, 0.171) m
+So the end-effector tip position is:
 
-Grasp center:
-(x, y, z) = (0.2805, 0, 0.171) m
+(0.308, 0, 0.171)
 
-## 5. Inverse Kinematics
+We used these equations in kinematics.py.
 
-Given a target position (x, y, z):
+For pick-and-place, we use the center of
+the gripper instead of its tip. This point
+is 0.0825 m away from the wrist.
 
-Step 1: Calculate the base rotation.
+## 5. Inverse Kinematics (IK)
+
+Inverse kinematics is basically the opposite
+of forward kinematics.
+
+Instead of knowing the angles, we know the
+position we want the robot to reach, and
+we need to calculate the joint angles.
+
+We solved this using geometry.
+
+### Step 1: Base Angle
+
+The first joint angle is calculated from
+the target X and Y coordinates.
 
 q1 = atan2(y, x)
 
-Step 2: Calculate the planar coordinates.
+### Step 2: Planar Distance
+
+After calculating q1, we can treat the
+remaining joints as a planar robot.
 
 r = sqrt(x^2 + y^2)
+
 h = H - z
 
-Step 3: Select the tool pitch phi.
+### Step 3: Wrist Position
+
+Let phi be the tool pitch.
 
 phi = q2 + q3 + q4
 
-Calculate the wrist position:
+We subtract the tool length from the target
+to find the wrist position.
 
 rw = r - t*cos(phi)
+
 hw = h - t*sin(phi)
 
-Step 4: Apply the cosine rule.
+### Step 4: Elbow Angle
+
+Using the cosine rule:
 
 D = (rw^2 + hw^2 - a^2 - b^2)/(2*a*b)
 
-If D is outside [-1, 1], the selected pitch
-does not produce a reachable solution.
+q3 = +/- acos(D)
 
-The two elbow configurations are:
+The positive and negative solutions give
+two possible elbow configurations.
 
-q3 = +acos(D)
-q3 = -acos(D)
+If D is outside the range from -1 to 1,
+there is no valid solution for that pitch.
 
-Step 5: Calculate the shoulder angle.
+### Step 5: Shoulder Angle
+
+After calculating q3, we can find q2:
 
 q2 = atan2(hw, rw)
      - atan2(b*sin(q3), a + b*cos(q3))
 
-Step 6: Calculate the wrist angle.
+### Step 6: Wrist Angle
+
+Finally, we calculate the remaining angle:
 
 q4 = phi - q2 - q3
 
-Step 7: Validate the solution using FK
-and check all joint limits.
+The program tries a horizontal tool pitch
+first, then other pitch angles if needed.
 
-The IK algorithm tries horizontal tool pitch
-first, then searches other pitch angles if
-necessary.
+After finding a solution, we check the joint
+limits and use FK again to make sure that
+the calculated angles reach the target.
 
-The action server uses position-based IK.
-Quaternion orientation is not enforced.
+We only use the target position in our IK.
+A full quaternion orientation is not required
+for our implementation.
 
 ## 6. Joint Limits
+
+We used the following limits to prevent
+invalid joint commands.
 
 | Joint | Minimum (rad) | Maximum (rad) |
 |---|---:|---:|
@@ -155,49 +202,62 @@ Quaternion orientation is not enforced.
 | q3 | -1.57 | 1.57 |
 | q4 | -1.57 | 1.57 |
 
-## 7. Singularities and Unreachable Targets
+The program also checks for the base-axis
+singularity and avoids the fully straight
+elbow and wrist configuration.
 
-The implementation rejects targets at the
-base-axis singularity and avoids the fully
-straight elbow and wrist configuration.
+These are basic singularity checks, not a
+complete Jacobian analysis.
 
-Solutions outside the joint limits are rejected.
+If the program cannot find a valid solution,
+the action is aborted.
 
-If no valid IK solution is found, the action
-server aborts the goal and returns success=False.
+## 7. How We Used FK and IK in Lab 3
 
-The implemented checks are not an exhaustive
-Jacobian-based singularity analysis.
+When the action server receives a pick or
+drop position, it uses IK to calculate the
+required joint angles.
 
-## 8. Pick-and-Place Application
+These angles are then sent to the joint
+trajectory controller.
 
-The action server uses the grasp center as
-the reference point for pick and drop targets.
+While the robot is moving, we read the
+current joint angles from Gazebo through
+the /joint_states topic.
 
-Current position is calculated using FK
-and the measured Gazebo joint states.
+We use FK to calculate the current gripper
+position and compare it with the target.
 
-The feedback distance is:
+The distance is calculated as:
 
-distance_mm = 1000 * sqrt(
+distance = sqrt(
     (xt - x)^2 +
     (yt - y)^2 +
     (zt - z)^2
 )
 
-The arrival tolerance is 3 mm.
+We multiply the distance by 1000 to send
+the feedback in millimeters.
 
-The physical servos receive trajectory commands
-through the serial bridge. Position feedback
-comes from Gazebo, not physical servo sensors.
+The robot is considered to have reached
+the target within a tolerance of 3 mm.
 
-## 9. Validation
+## 8. Testing
 
-The following tests were performed:
+We tested the FK and IK calculations before
+using them in the action server.
 
-- Forward kinematics validation.
-- Inverse kinematics validation.
-- Autonomous pick-and-place in Gazebo.
-- Synchronization with two physical servos.
-- Unreachable target rejection.
-- Action cancellation.
+After that, we tested the complete
+pick-and-place sequence in Gazebo, including
+the feedback, unreachable positions and
+action cancellation.
+
+We also connected two real servo motors
+using Arduino and the serial bridge.
+
+The physical motors receive movement
+commands, but the position feedback used
+by FK comes from Gazebo.
+
+MoveIt 2 was implemented separately as
+the second bonus.
